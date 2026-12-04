@@ -204,6 +204,44 @@ def test_solve_field_types(nuhat, erhohat):
     np.testing.assert_allclose(D1[2, 2], D5[2, 2], rtol=1e-2, atol=0)
 
 
+def test_solve_mdke_blended_stencil():
+    """Centered stencils with some upwinding in theta and zeta are more accurate."""
+    data_fortran = _read_monkes_dat(
+        "tests/data/monkes_Monoenergetic_Database_w7x_eim.dat"
+    )
+    idx = 8  # nu ~ 5e-4, er = 0: the default stencil is under-resolved on this grid
+    field = Field.from_booz_xform(
+        "tests/data/boozmn_wout_w7x_eim.nc", np.sqrt(0.2), 17, 33, cutoff=1e-5
+    )
+    sign = float(jnp.sign(field.G + field.iota * field.I))  # see test above
+    pitchgrid = UniformPitchAngleGrid(65)
+    erhat = data_fortran["erhat"][idx]
+    nuhat = data_fortran["nuhat"][idx]
+
+    def solve(**options):
+        sol, info = solve_mdke(
+            field,
+            pitchgrid,
+            sign * erhat * field.a_minor,
+            nuhat,
+            multigrid_options={"coarse_N": 1000},
+            **options,
+        )
+        assert info["success1"] and info["success2"]
+        Dij = sol.get("Dij_DKES")
+        return {
+            "D11": Dij[0, 0] / data_fortran["D11"][idx] - 1,
+            "D31": sign * Dij[2, 0] / data_fortran["D31"][idx] - 1,
+            "D13": sign * Dij[0, 2] / data_fortran["D13"][idx] - 1,
+        }
+
+    upwind = solve()
+    blended = solve(p1_theta="4z+0.25d", p1_zeta="4z+0.25d")
+    for key in upwind:
+        assert abs(blended[key]) < 0.75 * abs(upwind[key]), key
+    assert abs(blended["D11"]) < 4e-2
+
+
 @pytest.mark.parametrize("idx", [0, 10, 20])
 def test_solve_dke_ncsx_2species(idx):
     """Test solving 2-species (electron + hydrogen) DKE vs sfincs."""

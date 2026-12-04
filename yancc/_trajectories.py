@@ -561,12 +561,16 @@ class MDKE(AbstractDKEOperator):
         Monoenergetic electric field, Erho/v in units of V*s/m
     nuhat : float
         Monoenergetic collisionality, nu/v in units of 1/m
-    p1 : int
-        Order of approximation for first derivatives.
+    p1 : str
+        Stencil for first derivatives, a key of ``fd_coeffs[1]``.
     p2 : int
         Order of approximation for second derivatives.
     gauge : bool
         Whether to impose gauge constraint by fixing f at a single point on the surface.
+    p1_theta, p1_zeta : str, optional
+        Stencils for the first derivatives in theta and zeta, if different from ``p1``.
+        ``"4z+0.1d"`` is the centered stencil ``"4z"`` with a fraction 0.1 of the
+        upwind stencil ``"4d"`` blended in.
 
     """
 
@@ -592,6 +596,8 @@ class MDKE(AbstractDKEOperator):
         p1: str = "4d",
         p2: int = 4,
         gauge: Bool[ArrayLike, ""] = False,
+        p1_theta: str | None = None,
+        p1_zeta: str | None = None,
     ):
         self.field = field
         self.pitchgrid = pitchgrid
@@ -603,8 +609,8 @@ class MDKE(AbstractDKEOperator):
         self.gauge = jnp.array(gauge)
 
         self._opa = MDKEPitch(field, pitchgrid, erhohat, p1, p2, gauge)
-        self._opt = MDKETheta(field, pitchgrid, erhohat, p1, p2, gauge)
-        self._opz = MDKEZeta(field, pitchgrid, erhohat, p1, p2, gauge)
+        self._opt = MDKETheta(field, pitchgrid, erhohat, p1_theta or p1, p2, gauge)
+        self._opz = MDKEZeta(field, pitchgrid, erhohat, p1_zeta or p1, p2, gauge)
         self._opp = MDKEPitchAngleScattering(field, pitchgrid, nuhat, p1, p2, gauge)
 
     @eqx.filter_jit
@@ -659,7 +665,9 @@ class MDKE(AbstractDKEOperator):
             }
             bw = min(
                 max(
-                    fd_coeffs[1][self.p1].size // 2,
+                    fd_coeffs[1][self._opa.p1].size // 2,
+                    fd_coeffs[1][self._opt.p1].size // 2,
+                    fd_coeffs[1][self._opz.p1].size // 2,
                     fd_coeffs[2][self.p2].size // 2,
                 ),
                 sizes[axorder[-1]] // 2,
@@ -1585,10 +1593,14 @@ class DKE(AbstractDKEOperator):
         Background species to include in the collision operator without solving for df.
     potentials : RosenbluthPotentials
         Thing for calculating Rosenbluth potentials.
-    p1 : int
-        Order of approximation for first derivatives.
+    p1 : str
+        Stencil for first derivatives, a key of ``fd_coeffs[1]``.
     p2 : int
         Order of approximation for second derivatives.
+    p1_theta, p1_zeta : str, optional
+        Stencils for the first derivatives in theta and zeta, if different from ``p1``.
+        ``"4z+0.1d"`` is the centered stencil ``"4z"`` with a fraction 0.1 of the
+        upwind stencil ``"4d"`` blended in.
 
     """
 
@@ -1623,6 +1635,8 @@ class DKE(AbstractDKEOperator):
         gauge: Bool[ArrayLike, ""] = False,
         operator_weights: jax.Array | None = None,
         coulomb_log=None,
+        p1_theta: str | None = None,
+        p1_zeta: str | None = None,
     ):
         self.field = field
         self.pitchgrid = pitchgrid
@@ -1647,8 +1661,12 @@ class DKE(AbstractDKEOperator):
 
         self._opx = DKESpeed(field, pitchgrid, speedgrid, species, Erho, gauge)
         self._opa = DKEPitch(field, pitchgrid, speedgrid, species, Erho, p1, p2, gauge)
-        self._opt = DKETheta(field, pitchgrid, speedgrid, species, Erho, p1, p2, gauge)
-        self._opz = DKEZeta(field, pitchgrid, speedgrid, species, Erho, p1, p2, gauge)
+        self._opt = DKETheta(
+            field, pitchgrid, speedgrid, species, Erho, p1_theta or p1, p2, gauge
+        )
+        self._opz = DKEZeta(
+            field, pitchgrid, speedgrid, species, Erho, p1_zeta or p1, p2, gauge
+        )
         self._C = FokkerPlanckLandau(
             field,
             pitchgrid,
@@ -1767,7 +1785,9 @@ class DKE(AbstractDKEOperator):
             if bw is None:
                 bw = min(
                     max(
-                        fd_coeffs[1][self.p1].size // 2,
+                        fd_coeffs[1][self._opa.p1].size // 2,
+                        fd_coeffs[1][self._opt.p1].size // 2,
+                        fd_coeffs[1][self._opz.p1].size // 2,
                         fd_coeffs[2][self.p2].size // 2,
                     ),
                     n2 // 2,

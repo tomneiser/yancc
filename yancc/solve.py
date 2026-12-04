@@ -171,6 +171,8 @@ def solve_mdke(
         {} if multigrid_options is None else copy.copy(multigrid_options)
     )
 
+    p1_theta = options.pop("p1_theta", None)
+    p1_zeta = options.pop("p1_zeta", None)
     p1 = options.pop("p1", DEFAULT_P1A)
     p2 = options.pop("p2", DEFAULT_P2A)
     rtol = jnp.asarray(options.pop("rtol", 1e-5))
@@ -214,6 +216,8 @@ def solve_mdke(
         p1=p1,
         p2=p2,
         gauge=True,
+        p1_theta=p1_theta,
+        p1_zeta=p1_zeta,
     )
     rhs = mdke_rhs(field, pitchgrid)
 
@@ -367,6 +371,8 @@ def solve_dke(  # noqa: C901
         {} if multigrid_options is None else copy.copy(multigrid_options)
     )
 
+    p1_theta = options.pop("p1_theta", None)
+    p1_zeta = options.pop("p1_zeta", None)
     p1 = options.pop("p1", DEFAULT_P1A)
     p2 = options.pop("p2", DEFAULT_P2A)
     rtol = jnp.asarray(options.pop("rtol", 1e-5))
@@ -447,6 +453,8 @@ def solve_dke(  # noqa: C901
         gauge=False,
         operator_weights=operator_weights,
         coulomb_log=coulomb_log,
+        p1_theta=p1_theta,
+        p1_zeta=p1_zeta,
     )
 
     A, B, C = _shard_dke((A, B, C), mesh)

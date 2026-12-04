@@ -2,6 +2,7 @@
 
 import functools
 import operator
+import re
 
 import jax
 import jax.numpy as jnp
@@ -107,6 +108,33 @@ fd_coeffs = {
         ),
     },
 }
+
+
+class _BlendedStencils(dict):
+    """First derivative stencils, plus centered ones with some upwinding blended in.
+
+    ``"4z+0.25d"`` is three quarters of the centered stencil ``"4z"`` and one quarter
+    of the upwind stencil ``"4d"``. The blend keeps the order of both and a part of
+    the damping of grid scale oscillations that the multigrid solver relies on.
+    """
+
+    def __missing__(self, key):
+        m = re.fullmatch(r"(\d)z\+([0-9]*\.?[0-9]+)d", key)
+        if m is None:
+            raise KeyError(key)
+        centered, upwind = self[m[1] + "z"], self[m[1] + "d"]
+        eps = float(m[2])
+        if not 0 <= eps <= 1:
+            raise ValueError(f"upwind fraction of stencil {key} must be in [0, 1]")
+        pad = (upwind.size - centered.size) // 2
+        # the first lookup may happen while tracing, and the result is kept
+        with jax.ensure_compile_time_eval():
+            coeffs = eps * upwind + (1 - eps) * jnp.pad(centered, pad)
+        self[key] = coeffs
+        return coeffs
+
+
+fd_coeffs[1] = _BlendedStencils(fd_coeffs[1])
 
 
 @functools.partial(jax.jit, static_argnames=("p", "bc", "axis"))

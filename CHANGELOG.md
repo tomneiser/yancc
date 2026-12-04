@@ -6,6 +6,12 @@ v0.0.4
 ### New features
 - New ``Field.from_gvec`` constructor to load a flux surface from a GVEC equilibrium,
   given either a ``gvec.State`` or a GVEC run directory.
+- New options ``p1_theta`` and ``p1_zeta`` of ``solve_dke``, ``solve_mdke`` and
+  ``solve_dke_ambipolar`` set the first derivative stencils in the two angles
+  separately from ``p1``. Stencil names of the form ``"4z+0.25d"`` blend the centered
+  stencil ``"4z"`` with a fraction of the upwind stencil ``"4d"``; used in the two
+  angles they reduce the discretization error at low collisionality with the same
+  preconditioner. See the Advanced Tuning page.
 
 
 ### Bug fixes
