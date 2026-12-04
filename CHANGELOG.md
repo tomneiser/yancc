@@ -9,9 +9,10 @@ v0.0.4
 - New options ``p1_theta`` and ``p1_zeta`` of ``solve_dke``, ``solve_mdke`` and
   ``solve_dke_ambipolar`` set the first derivative stencils in the two angles
   separately from ``p1``. Stencil names of the form ``"4z+0.25d"`` blend the centered
-  stencil ``"4z"`` with a fraction of the upwind stencil ``"4d"``; used in the two
-  angles they reduce the discretization error at low collisionality with the same
-  preconditioner. See the Advanced Tuning page.
+  stencil ``"4z"`` with a fraction of the upwind stencil ``"4d"``. Experimental: used
+  in the two angles they reduce the discretization error at low collisionality, for
+  more Krylov iterations; the gain is mostly in memory. See the Advanced Tuning page
+  for the limits.
 
 
 ### Bug fixes

@@ -67,18 +67,23 @@ Also accepted by both solvers as ``**options``:
 
 ``p1_theta``, ``p1_zeta`` *(str, default None)*
    Stencils for the first derivatives in the poloidal and toroidal angles, if
-   different from ``p1``. Most of the discretization error at low collisionality comes
-   from the numerical diffusion of the upwind stencils in the two angles. A centered
-   stencil such as ``"4z"`` has none, but the multigrid preconditioner does not
-   converge with it. A name like ``"4z+0.25d"`` is a blend: the centered stencil
-   ``"4z"`` with a fraction 0.25 of the upwind stencil ``"4d"``. With
-   ``p1_theta="4z+0.25d", p1_zeta="4z+0.25d"`` the fluxes at low collisionality are
-   about as accurate as with the default on a grid 1.3 to 1.5 times finer in each
-   angle, for 1.3 to 2 times as many Krylov iterations. A smaller fraction such as
-   ``"4z+0.1d"`` is a little more accurate again and costs more iterations (2 to 5
-   times as many on fine grids at very low collisionality). There is nothing to gain
-   in the plateau regime and above, where the default is already accurate. The
-   preconditioner is not changed by these options.
+   different from ``p1``. Experimental. At low collisionality much of the
+   discretization error comes from the numerical diffusion of the upwind stencils in
+   the two angles. A centered stencil such as ``"4z"`` has none, but the multigrid
+   preconditioner does not converge with it. A name like ``"4z+0.25d"`` is a blend:
+   the centered stencil ``"4z"`` with a fraction 0.25 of the upwind stencil ``"4d"``.
+   The preconditioner is not changed by these options.
+
+   With ``p1_theta="4z+0.25d", p1_zeta="4z+0.25d"`` the result on one grid is about
+   what the default gives on a grid 1.3 to 1.5 times finer in each angle, for 1.3 to 2
+   times as many Krylov iterations. The order is the same; only the size of the error
+   changes. For the same accuracy the saving in work over the default on the finer
+   grid is at most a factor of 2 to 3 and often there is none, so the main benefit is
+   the memory of the smaller grid, about a third. A smaller fraction such as
+   ``"4z+0.1d"`` is a little more accurate and costs more iterations, up to 6 times as
+   many on fine grids at very low collisionality, where it does not pay. There is
+   nothing to gain in the plateau regime and above, where the default is already
+   accurate, and less to gain with a radial electric field.
 
 DKE-only options
 ----------------
